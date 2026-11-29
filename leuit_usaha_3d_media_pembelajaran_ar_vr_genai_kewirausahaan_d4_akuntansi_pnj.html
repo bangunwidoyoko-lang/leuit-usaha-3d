@@ -1,0 +1,2160 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leuit Usaha 3D — Media Pembelajaran AR/VR &amp; GenAI Kewirausahaan (D4 Akuntansi PNJ)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17" async></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" async id="three-cdn-script"></script>
+  <style>
+    :root {
+      --emerald-950: #022c22;
+      --emerald-900: #064e3b;
+      --emerald-800: #065f46;
+      --emerald-700: #047857;
+      --amber-600: #d97706;
+      --amber-500: #f59e0b;
+      --cream: #faf7f2;
+      --surface: #ffffff;
+      --border: #e5e0d5;
+      --ink: #1c2421;
+      --muted: #55625d;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+    .app-header {
+      background: linear-gradient(135deg, var(--emerald-950) 0%, var(--emerald-900) 65%, #0b5c47 100%);
+      color: #ffffff;
+      border-bottom: 3px solid var(--amber-500);
+      padding: 12px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand-group { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--amber-500), #b45309);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px; color: #fff; flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    }
+    .brand-title { font-size: 17px; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 12px; color: #a7f3d0; margin: 0; }
+    .header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .timer-pill {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #fef3c7;
+    }
+    .btn-header {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.28);
+      color: #fff;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-header:hover { background: rgba(255,255,255,0.24); }
+    .btn-header.active { background: var(--amber-600); border-color: var(--amber-500); color: #fff; }
+
+    .journey-bar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 20px;
+    }
+    .journey-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 820px) {
+      .journey-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .step-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #faf9f6;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+      font-size: 12px;
+      color: var(--ink);
+    }
+    .step-pill:hover { border-color: var(--emerald-700); background: #f0fdf4; }
+    .step-pill.current {
+      border-color: var(--emerald-800);
+      background: #ecfdf5;
+      box-shadow: 0 0 0 2px rgba(6, 95, 70, 0.12);
+    }
+    .step-pill.done { border-color: var(--amber-500); background: #fffbeb; }
+    .step-num {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--emerald-900); color: #fff;
+      font-size: 11px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .step-pill.done .step-num { background: var(--amber-600); }
+    .step-meta { display: flex; flex-direction: column; min-width: 0; }
+    .step-name { font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .step-time { font-size: 10.5px; color: var(--muted); }
+
+    .main-grid {
+      max-width: 1440px;
+      margin: 14px auto 24px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(2, 44, 34, 0.06);
+    }
+    .stage-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 10px 12px;
+      background: #f6f4ee;
+      border-bottom: 1px solid var(--border);
+    }
+    .tool-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .tool-btn {
+      background: #ffffff;
+      border: 1px solid #d5cfc2;
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tool-btn:hover { border-color: var(--emerald-700); color: var(--emerald-900); }
+    .tool-btn.active {
+      background: var(--emerald-900);
+      border-color: var(--emerald-900);
+      color: #ffffff;
+    }
+    .tool-btn.warn-active {
+      background: #b91c1c;
+      border-color: #991b1b;
+      color: #ffffff;
+    }
+
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      height: 500px;
+      background: radial-gradient(circle at 50% 35%, #164e3f 0%, #07261f 75%, #031510 100%);
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+    @media (max-width: 640px) {
+      .viewport-wrap { height: 390px; }
+    }
+    #ar-camera-feed {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+      z-index: 1;
+    }
+    #scene-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      cursor: grab;
+    }
+    #scene-host:active { cursor: grabbing; }
+    #scene-host canvas { display: block; width: 100%; height: 100%; }
+
+    .stereo-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      display: none;
+    }
+    .stereo-overlay.visible { display: block; }
+    .stereo-divider {
+      position: absolute;
+      top: 0; bottom: 0; left: 50%;
+      width: 3px;
+      background: rgba(255,255,255,0.65);
+      transform: translateX(-50%);
+    }
+    .stereo-lens-left, .stereo-lens-right {
+      position: absolute;
+      top: 12px; bottom: 12px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-radius: 36px;
+    }
+    .stereo-lens-left { left: 10px; right: calc(50% + 8px); }
+    .stereo-lens-right { left: calc(50% + 8px); right: 10px; }
+
+    .ar-banner {
+      position: absolute;
+      bottom: 54px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      background: rgba(2, 44, 34, 0.88);
+      color: #ecfdf5;
+      border: 1px solid #34d399;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+      max-width: 94%;
+    }
+    .ar-banner.visible { display: flex; }
+    .ar-action-btn {
+      background: var(--amber-500);
+      color: #022c22;
+      border: none;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hud-top-left {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 5;
+      background: rgba(2, 44, 34, 0.84);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(167, 243, 208, 0.25);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: #fff;
+      min-width: 210px;
+    }
+    .hud-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: #a7f3d0; }
+    .hud-score-row { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; }
+    .hud-score { font-size: 26px; font-weight: 800; line-height: 1.1; color: #fcd34d; }
+    .hud-status {
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: #059669; color: #fff;
+    }
+    .hud-status.waspada { background: #d97706; }
+    .hud-status.rentan { background: #dc2626; }
+    .hud-mini { font-size: 11px; color: #d1fae5; margin-top: 4px; }
+
+    .hud-top-right {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 5;
+      background: rgba(2, 44, 34, 0.8);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: #ecfdf5;
+      font-size: 11px;
+      text-align: right;
+    }
+
+    .hotspot-bar {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+    @media (max-width: 640px) {
+      .hotspot-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .hotspot-chip {
+      background: rgba(2, 44, 34, 0.85);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .hotspot-chip:hover { border-color: var(--amber-500); background: rgba(6, 78, 59, 0.95); }
+    .hotspot-chip.selected {
+      background: var(--amber-600);
+      border-color: #fde68a;
+      color: #ffffff;
+    }
+    .dot-num {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 800; flex-shrink: 0;
+    }
+
+    .pillar-strip {
+      padding: 12px 14px;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pillar-strip-title { font-size: 14px; font-weight: 700; color: var(--emerald-900); margin: 0 0 2px; }
+    .pillar-strip-desc { font-size: 12.5px; color: var(--muted); margin: 0; }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(2, 44, 34, 0.06);
+    }
+    .tab-nav {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: #f6f4ee;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 11px 6px;
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--emerald-900); background: rgba(6, 78, 59, 0.04); }
+    .tab-btn.active {
+      color: var(--emerald-900);
+      background: #ffffff;
+      border-bottom-color: var(--amber-600);
+    }
+    .tab-pane { display: none; padding: 14px 16px; max-height: 610px; overflow-y: auto; }
+    .tab-pane.active { display: block; }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--emerald-800);
+      margin: 0 0 8px;
+    }
+    .control-row {
+      margin-bottom: 11px;
+      padding: 9px 11px;
+      background: #faf9f6;
+      border: 1px solid #ebe6dc;
+      border-radius: 9px;
+    }
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .control-val { font-weight: 800; color: var(--emerald-900); }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--emerald-800);
+      cursor: pointer;
+    }
+    .helper-note { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    .metric-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+    .metric-box.amber { background: #fffbeb; border-color: #fde68a; }
+    .metric-k { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+    .metric-v { font-size: 14px; font-weight: 800; color: var(--emerald-950); margin-top: 2px; }
+
+    .btn-primary {
+      background: var(--emerald-900);
+      color: #ffffff;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.15s ease;
+    }
+    .btn-primary:hover { background: var(--emerald-800); }
+    .btn-amber {
+      background: var(--amber-600);
+      color: #ffffff;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn-amber:hover { background: #b45309; }
+
+    .field-select, .field-input, .field-textarea {
+      width: 100%;
+      border: 1px solid #d5cfc2;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-family: inherit;
+      background: #ffffff;
+      color: var(--ink);
+    }
+    .field-textarea { min-height: 76px; resize: vertical; }
+
+    .genai-card {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-left: 4px solid var(--emerald-800);
+      border-radius: 9px;
+      padding: 11px 12px;
+      margin: 10px 0;
+      font-size: 12.5px;
+    }
+    .genai-feedback {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-left: 4px solid var(--amber-600);
+      border-radius: 9px;
+      padding: 11px 12px;
+      margin-top: 10px;
+      font-size: 12.5px;
+    }
+    .quiz-opt {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      border: 1px solid #d5cfc2;
+      border-radius: 8px;
+      padding: 9px 11px;
+      margin-bottom: 7px;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .quiz-opt:hover { border-color: var(--emerald-700); background: #f0fdf4; }
+    .quiz-opt.correct { background: #dcfce7; border-color: #16a34a; font-weight: 700; }
+    .quiz-opt.wrong { background: #fee2e2; border-color: #dc2626; }
+
+    .wisdom-card {
+      background: #faf9f6;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+    }
+    .wisdom-card h4 { margin: 0 0 4px; font-size: 13px; color: var(--emerald-900); }
+
+    .toast-box {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 60;
+      background: var(--emerald-950);
+      color: #ecfdf5;
+      border: 1px solid var(--amber-500);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+      max-width: 340px;
+    }
+    .toast-box.show { opacity: 1; transform: translateY(0); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(2, 44, 34, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      background: #ffffff;
+      border-radius: 14px;
+      max-width: 520px;
+      width: 100%;
+      padding: 20px;
+      border: 2px solid var(--amber-500);
+      box-shadow: 0 20px 48px rgba(0,0,0,0.3);
+    }
+    .equity-bar {
+      display: flex;
+      height: 14px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e5e7eb;
+      margin: 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-badge">LU</div>
+        <div>
+          <h1 class="brand-title">Leuit Usaha 3D — Lab AR/VR &amp; GenAI Kewirausahaan</h1>
+          <p class="brand-sub">Mata Kuliah Kewirausahaan (JAK104) • Prodi D4 Akuntansi, Politeknik Negeri Jakarta (PNJ)</p>
+        </div>
+      </div>
+      <div class="header-controls">
+        <div class="timer-pill" id="learning-timer" title="Target pengalaman belajar mandiri 15-20 menit">
+          <span>Durasi:</span>
+          <strong id="timer-display">00:00</strong>
+          <span>/ 18:00</span>
+        </div>
+        <button type="button" class="btn-header active" id="btn-audio-fx">Audio FX: ON</button>
+        <button type="button" class="btn-header" id="btn-voiceover">Narasi Suara</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Learning Journey Progress Bar (18 Menit) -->
+  <nav class="journey-bar" aria-label="Alur Pembelajaran 18 Menit">
+    <div class="journey-inner">
+      <button type="button" class="step-pill current" id="step-btn-1" data-step="1">
+        <span class="step-num">1</span>
+        <span class="step-meta">
+          <span class="step-name">Kearifan Leuit &amp; VR 3D</span>
+          <span class="step-time">3 Menit • Eksplorasi 360°</span>
+        </span>
+      </button>
+      <button type="button" class="step-pill" id="step-btn-2" data-step="2">
+        <span class="step-num">2</span>
+        <span class="step-meta">
+          <span class="step-name">Simulasi BEP, AR &amp; Risiko</span>
+          <span class="step-time">5 Menit • 4 Pilar Bisnis</span>
+        </span>
+      </button>
+      <button type="button" class="step-pill" id="step-btn-3" data-step="3">
+        <span class="step-num">3</span>
+        <span class="step-meta">
+          <span class="step-name">Tantangan GenAI C4-C6</span>
+          <span class="step-time">6 Menit • Analisis &amp; Sintesis</span>
+        </span>
+      </button>
+      <button type="button" class="step-pill" id="step-btn-4" data-step="4">
+        <span class="step-num">4</span>
+        <span class="step-meta">
+          <span class="step-name">Kuis Visual &amp; Sertifikat</span>
+          <span class="step-time">4 Menit • Evaluasi Mandiri</span>
+        </span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Workspace -->
+  <main class="main-grid">
+    <!-- Left: Interactive 3D / VR / AR Stage -->
+    <section class="stage-card">
+      <div class="stage-toolbar">
+        <div class="tool-group">
+          <button type="button" class="tool-btn active" id="btn-mode-vr">Mode VR 3D</button>
+          <button type="button" class="tool-btn" id="btn-mode-stereo">VR Cardboard (Split)</button>
+          <button type="button" class="tool-btn" id="btn-mode-ar">Mode AR Kamera</button>
+        </div>
+        <div class="tool-group">
+          <button type="button" class="tool-btn" id="btn-explode">Exploded View</button>
+          <button type="button" class="tool-btn" id="btn-storm">Uji Badai Pasar</button>
+          <button type="button" class="tool-btn active" id="btn-autorotate">Putar Otomatis</button>
+          <button type="button" class="tool-btn" id="btn-reset-cam">Reset Kamera</button>
+        </div>
+      </div>
+
+      <div class="viewport-wrap" id="viewport-wrap">
+        <video id="ar-camera-feed" autoplay playsinline muted></video>
+        <div id="scene-host"></div>
+
+        <!-- Stereo VR Overlay -->
+        <div class="stereo-overlay" id="stereo-overlay">
+          <div class="stereo-divider"></div>
+          <div class="stereo-lens-left"></div>
+          <div class="stereo-lens-right"></div>
+        </div>
+
+        <!-- HUD Left -->
+        <div class="hud-top-left">
+          <div class="hud-label">Indeks Kelayakan Usaha</div>
+          <div class="hud-score-row">
+            <span class="hud-score" id="hud-score">84</span>
+            <span class="hud-status" id="hud-status">Layak &amp; Kokoh</span>
+          </div>
+          <div class="hud-mini" id="hud-subinfo">BEP: 160 unit • Laba: Rp11,0 Jt/bln</div>
+        </div>
+
+        <!-- HUD Right -->
+        <div class="hud-top-right">
+          <div id="hud-mode-label" style="font-weight:700;color:#fcd34d;">VR 360° • WebGL</div>
+          <div id="hud-interactions">Interaksi Aktif: 0 / 8</div>
+        </div>
+
+        <!-- AR Placement Banner -->
+        <div class="ar-banner" id="ar-banner">
+          <span id="ar-status-text">AR Aktif: Arahkan ke permukaan datar</span>
+          <button type="button" class="ar-action-btn" id="btn-ar-place">Tap-to-Place Anchor</button>
+        </div>
+
+        <!-- 4 Active Pillar Hotspots -->
+        <div class="hotspot-bar">
+          <button type="button" class="hotspot-chip selected" id="hotspot-1" data-pillar="1">
+            <span class="dot-num">1</span>
+            <span>Batu Umpak (BEP)</span>
+          </button>
+          <button type="button" class="hotspot-chip" id="hotspot-2" data-pillar="2">
+            <span class="dot-num">2</span>
+            <span>Biliek (Risiko)</span>
+          </button>
+          <button type="button" class="hotspot-chip" id="hotspot-3" data-pillar="3">
+            <span class="dot-num">3</span>
+            <span>Ruang Leuit (ROI)</span>
+          </button>
+          <button type="button" class="hotspot-chip" id="hotspot-4" data-pillar="4">
+            <span class="dot-num">4</span>
+            <span>Atap (Ekuitas)</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="pillar-strip">
+        <div style="flex:1;min-width:240px;">
+          <h2 class="pillar-strip-title" id="pillar-info-title">Pilar 1 — Batu Umpak: Struktur Biaya, Arus Kas &amp; Break-Even Point (BEP)</h2>
+          <p class="pillar-strip-desc" id="pillar-info-desc">Batu umpak menahan tiang kayu Leuit agar bangunan tidak lapuk. Dalam akuntansi kewirausahaan, pemisahan kas usaha, margin kontribusi positif (Harga &gt; Biaya Variabel), dan volume penjualan di atas BEP menjadi fondasi kelangsungan usaha.</p>
+        </div>
+        <button type="button" class="tool-btn" id="btn-speak-pillar">Dengarkan Penjelasan Pilar</button>
+      </div>
+    </section>
+
+    <!-- Right: 4-Tab Interactive Control & GenAI Studio -->
+    <aside class="panel-card">
+      <div class="tab-nav" role="tablist">
+        <button type="button" class="tab-btn active" id="tab-btn-pillars" data-tab="pillars">BEP &amp; Ekuitas</button>
+        <button type="button" class="tab-btn" id="tab-btn-genai" data-tab="genai">GenAI Kasus</button>
+        <button type="button" class="tab-btn" id="tab-btn-quiz" data-tab="quiz">Kuis Visual</button>
+        <button type="button" class="tab-btn" id="tab-btn-wisdom" data-tab="wisdom">Kearifan &amp; Hasil</button>
+      </div>
+
+      <!-- TAB 1: 4 PILAR KEWIRAUSAHAAN & CAP TABLE -->
+      <div class="tab-pane active" id="pane-pillars">
+        <p class="section-label">Manipulasi Struktur Biaya &amp; Model Bisnis 3D Real-Time</p>
+
+        <div class="control-row">
+          <div class="control-head">
+            <label for="inp-price">Pilar 1: Harga Jual per Unit (P)</label>
+            <span class="control-val" id="val-price">Rp85.000</span>
+          </div>
+          <input type="range" id="inp-price" min="25000" max="250000" step="5000" value="85000" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-head">
+            <label for="inp-vc">Pilar 1: Biaya Variabel / HPP per Unit (VC)</label>
+            <span class="control-val" id="val-vc">Rp35.000</span>
+          </div>
+          <input type="range" id="inp-vc" min="10000" max="180000" step="5000" value="35000" />
+          <div class="helper-note">Margin Kontribusi = Harga Jual − Biaya Variabel per unit.</div>
+        </div>
+
+        <div class="control-row">
+          <div class="control-head">
+            <label for="inp-fc">Pilar 1: Biaya Tetap Bulanan (FC)</label>
+            <span class="control-val" id="val-fc">Rp8.000.000</span>
+          </div>
+          <input type="range" id="inp-fc" min="2000000" max="25000000" step="500000" value="8000000" />
+          <div class="helper-note">Sewa tempat, gaji tetap, penyusutan alat, &amp; utilitas usaha.</div>
+        </div>
+
+        <div class="control-row">
+          <div class="control-head">
+            <label for="inp-units">Pilar 1: Volume Penjualan Bulanan (Q)</label>
+            <span class="control-val" id="val-units">380 Unit</span>
+          </div>
+          <input type="range" id="inp-units" min="40" max="1000" step="20" value="380" />
+          <div class="helper-note">Penjualan di bawah BEP menyebabkan fondasi Batu Umpak 3D bergetar merah.</div>
+        </div>
+
+        <div class="control-row">
+          <div class="control-head">
+            <label for="inp-risk">Pilar 2: Ketahanan Risiko &amp; Kemitraan (Biliek)</label>
+            <span class="control-val" id="val-risk">75%</span>
+          </div>
+          <input type="range" id="inp-risk" min="0" max="100" step="5" value="75" />
+          <div class="helper-note">Aktifkan "Uji Badai Pasar" (drop permintaan 30%) untuk menguji perisai 3D.</div>
+        </div>
+
+        <div class="control-row">
+          <div class="control-head">
+            <label for="inp-reinvest">Pilar 3: Rasio Laba Ditahan / Reinvestasi (Leuit)</label>
+            <span class="control-val" id="val-reinvest">30%</span>
+          </div>
+          <input type="range" id="inp-reinvest" min="0" max="60" step="5" value="30" />
+          <div class="helper-note">Menumbuhkan tumpukan gabah emas 3D (akumulasi ekuitas &amp; ekspansi).</div>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric-box">
+            <div class="metric-k">Titik Impas (BEP) &amp; Margin Aman</div>
+            <div class="metric-v" id="out-bep">160 Unit (58%)</div>
+          </div>
+          <div class="metric-box amber">
+            <div class="metric-k">Laba Bersih / Bln &amp; Proyeksi 3 Thn</div>
+            <div class="metric-v" id="out-profit">Rp11,0 Jt • Rp118,8 Jt</div>
+          </div>
+        </div>
+
+        <!-- Pilar 4: Cap Table & Bagi Hasil -->
+        <p class="section-label" style="margin-top:6px;">Pilar 4: Struktur Ekuitas &amp; Bagi Hasil (Atap 3D)</p>
+        <div class="control-row">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <div>
+              <label for="eq-profit" style="font-size:11px;font-weight:700;">Laba Tahunan Dibagikan (Jt Rp)</label>
+              <input type="number" id="eq-profit" class="field-input" value="120" min="10" max="50000" step="10" />
+            </div>
+            <div>
+              <label for="eq-founder" style="font-size:11px;font-weight:700;">Pendiri Utama (%)</label>
+              <input type="number" id="eq-founder" class="field-input" value="50" min="10" max="90" />
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div>
+              <label for="eq-partner" style="font-size:11px;font-weight:700;">Rekan / Investor (%)</label>
+              <input type="number" id="eq-partner" class="field-input" value="30" min="0" max="80" />
+            </div>
+            <div>
+              <label for="eq-reserve" style="font-size:11px;font-weight:700;">Cadangan Kas &amp; CSR (%)</label>
+              <input type="number" id="eq-reserve" class="field-input" value="20" min="0" max="60" />
+            </div>
+          </div>
+          <div class="equity-bar" id="equity-bar"></div>
+          <div id="equity-summary" style="font-size:11.5px;color:var(--ink);line-height:1.45;"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: GENAI STUDI KASUS ADAPTIF -->
+      <div class="tab-pane" id="pane-genai">
+        <p class="section-label">Mesin Generative AI — Generator Kasus Bisnis &amp; Evaluasi Sintesis</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div>
+            <label for="genai-persona" style="font-size:11px;font-weight:700;">Profil UMKM Nusantara</label>
+            <select id="genai-persona" class="field-select">
+              <option value="batik">UMKM Batik Eco-Print (Pekalongan)</option>
+              <option value="kopi">Kedai Kopi &amp; Roastery Lokal (Depok)</option>
+              <option value="bambu">Studio Kemasan Bambu (Bandung)</option>
+            </select>
+          </div>
+          <div>
+            <label for="genai-bloom" style="font-size:11px;font-weight:700;">Level Kognitif Bloom</label>
+            <select id="genai-bloom" class="field-select">
+              <option value="C4">C4 — Analisis BEP &amp; Biaya</option>
+              <option value="C5">C5 — Evaluasi Risiko Pasar</option>
+              <option value="C6">C6 — Sintesis Strategi Scale-Up</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="button" class="btn-amber" id="btn-gen-case">Bangkitkan Studi Kasus &amp; Terapkan ke 3D</button>
+
+        <div class="genai-card" id="genai-case-box">
+          <strong>Belum ada kasus aktif.</strong> Klik tombol di atas agar GenAI menyuntikkan skenario krisis usaha langsung ke model 3D Leuit, lalu perbaiki struktur biaya &amp; risikonya di Tab "BEP &amp; Ekuitas" sebelum mengevaluasi solusi Anda.
+        </div>
+
+        <label for="genai-answer" style="display:block;font-size:12px;font-weight:700;margin:10px 0 4px;">
+          Analisis Akuntansi &amp; Strategi Kewirausahaan Anda:
+        </label>
+        <textarea id="genai-answer" class="field-textarea" placeholder="Tuliskan analisis BEP, margin kontribusi, efisiensi biaya variabel/tetap, mitigasi risiko kemitraan, dan strategi reinvestasi laba ditahan..."></textarea>
+
+        <button type="button" class="btn-primary" id="btn-eval-genai" style="margin-top:8px;">Evaluasi Struktur 3D &amp; Sintesis dengan GenAI</button>
+
+        <div class="genai-feedback" id="genai-feedback-box" style="display:none;"></div>
+
+        <!-- Optional BYOK Gemini API Config -->
+        <details style="margin-top:12px;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:#faf9f6;">
+          <summary style="font-size:12px;font-weight:700;cursor:pointer;color:var(--emerald-900);">
+            Pengaturan Opsional: Hubungkan Gemini API (BYOK)
+          </summary>
+          <p style="font-size:11px;color:var(--muted);margin:6px 0;">
+            Secara default, Mesin GenAI Adaptif Lokal aktif 100% tanpa API key. Anda dapat memasukkan Gemini API Key sendiri untuk umpan balik mentor bisnis LLM tambahan.
+          </p>
+          <div style="display:flex;gap:6px;">
+            <input type="password" id="byok-key" class="field-input" placeholder="AIzaSy... (opsional)" />
+            <button type="button" class="tool-btn" id="btn-save-key">Simpan</button>
+          </div>
+          <div id="byok-status" style="font-size:11px;color:var(--emerald-800);margin-top:4px;">Mode aktif: Mesin GenAI Adaptif Lokal (Siap Pakai)</div>
+        </details>
+      </div>
+
+      <!-- TAB 3: KUIS VISUAL OTOMATIS GENAI -->
+      <div class="tab-pane" id="pane-quiz">
+        <p class="section-label">Latihan Visual Otomatis GenAI (Berbasis Pengamatan 3D)</p>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">
+          Setiap soal yang dibangkitkan langsung mengubah struktur visual 3D Leuit Usaha. Amati anomali struktur 3D (fondasi merah bergetar, perisai tipis saat badai pasar, atau gabah laba ditahan kosong) lalu pilih diagnosis akuntansi bisnis yang tepat.
+        </p>
+        <button type="button" class="btn-amber" id="btn-gen-quiz">Generate Variasi Soal Visual GenAI</button>
+
+        <div id="quiz-container" style="margin-top:12px;">
+          <div class="genai-card">
+            <div style="font-size:11px;font-weight:700;color:var(--emerald-800);" id="quiz-counter">Soal 1 dari 4 • Diagnosis Visual 3D</div>
+            <p id="quiz-question" style="font-weight:700;margin:6px 0 10px;"></p>
+            <div id="quiz-options"></div>
+            <div id="quiz-explain" style="display:none;margin-top:8px;padding:8px 10px;background:#fff;border-radius:6px;border:1px solid #d1fae5;font-size:12px;"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+            <span style="font-size:12px;font-weight:700;" id="quiz-score-label">Skor Kuis Visual: 0 / 4</span>
+            <button type="button" class="tool-btn" id="btn-next-quiz">Soal Berikutnya →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: KEARIFAN LOKAL & SERTIFIKAT BELAJAR -->
+      <div class="tab-pane" id="pane-wisdom">
+        <p class="section-label">Integrasi Kearifan Lokal Nusantara &amp; Akuntansi Kewirausahaan</p>
+        <div class="wisdom-card">
+          <h4>Filosofi Leuit &amp; Prinsip Entitas Bisnis (Business Entity Concept)</h4>
+          <p style="margin:0;color:var(--muted);">
+            Masyarakat adat Sunda dan Baduy membangun <em>Leuit</em> (kapasitas 2,5–3 ton, tahan 50–100 tahun) terpisah dari rumah tinggal untuk melindungi cadangan pangan dari risiko kebakaran. Dalam akuntansi kewirausahaan, ini mencerminkan <strong>pemisahan tegas antara kas pribadi dan kas usaha</strong> serta pembentukan dana cadangan operasional.
+          </p>
+        </div>
+        <div class="wisdom-card">
+          <h4>Gotong Royong (Sabilulungan) &amp; Ekosistem Kemitraan UMKM</h4>
+          <p style="margin:0;color:var(--muted);">
+            Semangat kolaborasi lokal memperkuat rantai pasok, menekan biaya variabel (HPP) melalui pengadaan bersama, dan menjadi perisai bisnis saat terjadi guncangan permintaan pasar.
+          </p>
+        </div>
+        <div class="wisdom-card">
+          <h4>Akuntabilitas BEP, Laba Ditahan &amp; Pembagian Ekuitas</h4>
+          <p style="margin:0;color:var(--muted);">
+            Mahasiswa D4 Akuntansi dilatih menghitung <strong>Break-Even Point (BEP)</strong>, <strong>Margin of Safety</strong>, proyeksi laba ditahan untuk ekspansi, dan transparansi bagi hasil (<em>Cap Table</em>) yang adil antar-pendiri dan investor.
+          </p>
+        </div>
+
+        <p class="section-label" style="margin-top:12px;">Ringkasan Capaian Belajar Mandiri (15–20 Menit)</p>
+        <div class="metric-grid">
+          <div class="metric-box">
+            <div class="metric-k">Titik Interaksi Aktif</div>
+            <div class="metric-v" id="cert-interactions">0 / 8 Titik</div>
+          </div>
+          <div class="metric-box amber">
+            <div class="metric-k">Nilai GenAI &amp; Kuis</div>
+            <div class="metric-v" id="cert-scores">0%</div>
+          </div>
+        </div>
+        <button type="button" class="btn-primary" id="btn-open-cert">Lihat Bukti Penyelesaian Belajar</button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Toast Notification -->
+  <div class="toast-box" id="toast-box" role="status" aria-live="polite"></div>
+
+  <!-- Certificate / Summary Modal -->
+  <div class="modal-backdrop" id="cert-modal">
+    <div class="modal-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;color:var(--emerald-900);font-size:17px;">Ringkasan Capaian Belajar Mandiri</h3>
+        <button type="button" class="tool-btn" id="btn-close-cert">Tutup</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px;">
+        Prototipe Media Pembelajaran AR/VR &amp; GenAI — <strong>Leuit Usaha 3D</strong> (Mata Kuliah Kewirausahaan JAK104 • Prodi D4 Akuntansi, Politeknik Negeri Jakarta).
+      </p>
+      <div id="cert-body" style="background:#faf9f6;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:13px;line-height:1.6;"></div>
+      <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="tool-btn" id="btn-copy-summary">Salin Ringkasan</button>
+        <button type="button" class="btn-primary" id="btn-ok-cert" style="width:auto;">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. STATE & GROUNDED ENTREPRENEURSHIP / ACCOUNTING DATA
+      // =========================================================================
+      const PILLAR_INFO = {
+        1: {
+          title: 'Pilar 1 — Batu Umpak: Struktur Biaya, Arus Kas & Break-Even Point (BEP)',
+          desc: 'Batu umpak menahan tiang kayu Leuit agar bangunan tidak lapuk. Dalam akuntansi kewirausahaan, pemisahan kas usaha, margin kontribusi positif (Harga > Biaya Variabel), dan volume penjualan di atas BEP menjadi fondasi kelangsungan usaha.'
+        },
+        2: {
+          title: 'Pilar 2 — Dinding Biliek: Mitigasi Risiko Pasar & Kemitraan Gotong Royong',
+          desc: 'Anyaman bambu rapat melindungi gabah dari hujan dan hama. Diversifikasi pemasok lokal, cadangan kas operasional, dan kemitraan komunitas (Sabilulungan) berfungsi sebagai perisai bisnis saat terjadi badai penurunan permintaan.'
+        },
+        3: {
+          title: 'Pilar 3 — Ruang Utama Leuit: Pertumbuhan Skala Usaha & Laba Ditahan (ROI)',
+          desc: 'Ruang utama Leuit menyimpan benih unggul jangka panjang hingga 50-100 tahun. Alokasi laba ditahan (retained earnings) yang disiplin menumbuhkan modal kerja, kapasitas produksi, dan skala usaha secara berkelanjutan.'
+        },
+        4: {
+          title: 'Pilar 4 — Atap Julang Ngapak: Struktur Ekuitas (Cap Table) & Keberlanjutan',
+          desc: 'Atap pelana yang menaungi bangunan melambangkan tata kelola usaha yang transparan. Pembagian ekuitas dan dividen yang adil bagi pendiri, investor, serta dana cadangan/CSR menjamin keberlanjutan bisnis lintas generasi.'
+        }
+      };
+
+      const GENAI_CASES = {
+        batik: {
+          name: 'UMKM Batik Eco-Print (Pekalongan)',
+          preset: { price: 95000, vc: 72000, fc: 11000000, units: 260, riskPct: 25, reinvestPct: 10 },
+          prompts: {
+            C4: 'Harga bahan pewarna alami naik sehingga Biaya Variabel mencapai Rp72.000/unit dengan Biaya Tetap Rp11 jt/bln dan penjualan baru 260 unit (di bawah BEP 479 unit!). Analisis kerentanan fondasi Batu Umpak 3D dan perbaiki struktur biaya hingga Indeks Kelayakan ≥ 80.',
+            C5: 'Evaluasi dampak penurunan permintaan 30% dengan tombol "Uji Badai Pasar" pada tingkat ketahanan risiko 25%. Tentukan kombinasi Harga Jual, HPP, dan Kemitraan yang menjaga Margin of Safety > 30%.',
+            C6: 'Susun strategi turnaround usaha: turunkan HPP lewat pengadaan kolektif, optimalkan harga jual dan volume di atas BEP, perkuat perisai risiko ≥ 70%, dan alokasikan laba ditahan ≥ 25%.'
+          }
+        },
+        kopi: {
+          name: 'Kedai Kopi & Roastery Lokal (Depok)',
+          preset: { price: 35000, vc: 24000, fc: 12500000, units: 680, riskPct: 30, reinvestPct: 5 },
+          prompts: {
+            C4: 'Sewa ruko dan gaji barista membuat Biaya Tetap tinggi (Rp12,5 jt/bln), sedangkan margin kontribusi tipis (Rp11.000/gelas). Hitung BEP dan perbaiki parameter di Tab "BEP & Ekuitas" agar arus kas positif.',
+            C5: 'Evaluasi apakah alokasi laba ditahan 5% cukup untuk mengganti mesin espresso dalam 3 tahun ke depan. Amati rendahnya tumpukan gabah emas pada mode Exploded View.',
+            C6: 'Rancang ulang model bisnis kedai kopi: tingkatkan nilai tambah produk (bundle/roastery), tekan biaya tetap/variabel, naikkan ketahanan risiko ≥ 70%, dan reinvestasi ≥ 25%.'
+          }
+        },
+        bambu: {
+          name: 'Studio Kemasan Bambu (Bandung)',
+          preset: { price: 65000, vc: 48000, fc: 9000000, units: 320, riskPct: 20, reinvestPct: 10 },
+          prompts: {
+            C4: 'Penjualan 320 unit belum menutupi BEP 530 unit karena biaya bahan baku tinggi dan ketergantungan pada satu pemasok (risiko 20%). Diagnosis anomali fondasi 3D dan perbaiki struktur biaya.',
+            C5: 'Bandingkan efisiensi antara menaikkan harga jual premium vs menekan biaya variabel melalui kemitraan pengrajin desa agar Margin of Safety meningkat signifikan.',
+            C6: 'Susun rencana scale-up 3 tahun: capai Indeks Kelayakan ≥ 80, Margin of Safety > 35%, laba ditahan ≥ 30%, dan struktur bagi hasil ekuitas yang sehat.'
+          }
+        }
+      };
+
+      const VISUAL_QUIZ_BANK = [
+        {
+          preset: { price: 70000, vc: 55000, fc: 12000000, units: 340, riskPct: 80, reinvestPct: 25 },
+          storm: false,
+          explode: false,
+          q: 'Amati model 3D Leuit Usaha saat ini: Batu Umpak di dasar bangunan berwarna merah dan bergetar. Masalah akuntansi bisnis apa yang sedang terjadi?',
+          options: [
+            'Rugi operasional: Volume penjualan (340 unit) jauh di bawah Titik Impas / BEP (800 unit), sehingga arus kas negatif.',
+            'Laba ditahan terlalu besar sehingga ruang Leuit penuh.',
+            'Porsi ekuitas pendiri di atap melebihi 50%.',
+            'Ketahanan risiko kemitraan terlalu tinggi.'
+          ],
+          correct: 0,
+          explain: 'Tepat! Batu Umpak melambangkan Pilar 1 (Arus Kas & BEP). Margin kontribusi Rp15.000/unit membutuhkan 800 unit untuk impas, sedangkan penjualan baru 340 unit.'
+        },
+        {
+          preset: { price: 90000, vc: 35000, fc: 7500000, units: 380, riskPct: 15, reinvestPct: 30 },
+          storm: true,
+          explode: false,
+          q: 'Badai Pasar (penurunan permintaan 30%) sedang menerpa Leuit 3D dan perisai cahaya Biliek hampir hilang. Risiko bisnis apa yang mengancam?',
+          options: [
+            'Margin kontribusi per unit negatif.',
+            'Ketahanan risiko & diversifikasi pemasok terlalu lemah (15%), sehingga guncangan pasar dapat melumpuhkan operasional usaha.',
+            'Biaya tetap terlalu rendah dibanding harga jual.',
+            'Atap ekuitas perlu di-explode terlebih dahulu.'
+          ],
+          correct: 1,
+          explain: 'Benar! Meskipun penjualan normal menguntungkan, tanpa perisai mitigasi risiko & kemitraan (Pilar 2), guncangan pasar langsung menggerus stabilitas bisnis.'
+        },
+        {
+          preset: { price: 110000, vc: 40000, fc: 8000000, units: 420, riskPct: 85, reinvestPct: 0 },
+          storm: false,
+          explode: true,
+          q: 'Pada mode Exploded View ini, fondasi BEP dan perisai sangat kokoh, tetapi tumpukan gabah emas di Ruang Utama Leuit hampir kosong (reinvestasi 0%). Apa dampaknya bagi keberlanjutan usaha?',
+          options: [
+            'Usaha tidak perlu menghitung BEP lagi.',
+            'Seluruh laba habis dikonsumsi sehingga usaha tidak memiliki akumulasi laba ditahan (retained earnings) untuk ekspansi dan regenerasi aset.',
+            'Biaya variabel otomatis turun menjadi nol.',
+            'Margin of Safety langsung berubah negatif.'
+          ],
+          correct: 1,
+          explain: 'Tepat! Tanpa alokasi laba ditahan (Pilar 3), bisnis sulit bertumbuh (scale-up) dan rentan saat membutuhkan peremajaan alat produksi.'
+        },
+        {
+          preset: { price: 85000, vc: 35000, fc: 8000000, units: 380, riskPct: 75, reinvestPct: 30 },
+          storm: false,
+          explode: false,
+          q: 'Dalam kearifan lokal Leuit Baduy/Sunda, lumbung padi selalu dibangun terpisah dari rumah tinggal. Prinsip akuntansi kewirausahaan apa yang paling tepat merefleksikan tradisi ini?',
+          options: [
+            'Mencampur seluruh uang penjualan dengan uang belanja pribadi agar praktis.',
+            'Business Entity Concept (Konsep Entitas Bisnis): memisahkan secara tegas kas dan aset usaha dari keuangan pribadi pemilik untuk mitigasi risiko.',
+            'Menjual seluruh stok barang di bawah harga pokok (HPP).',
+            'Menghindari pencatatan laporan laba rugi bulanan.'
+          ],
+          correct: 1,
+          explain: 'Benar! Pemisahan fisik Leuit dari rumah tinggal selaras dengan Business Entity Concept dalam akuntansi untuk menjaga ketahanan dan transparansi usaha.'
+        }
+      ];
+
+      const state = {
+        mode: 'vr',
+        exploded: false,
+        stormActive: false,
+        autoRotate: true,
+        audioFxEnabled: true,
+        voiceoverActive: false,
+        activePillar: 1,
+        arPlaced: false,
+        arOffsetX: 0,
+        arOffsetY: 0,
+        biz: {
+          price: 85000,
+          vc: 35000,
+          fc: 8000000,
+          units: 380,
+          riskPct: 75,
+          reinvestPct: 30
+        },
+        equity: {
+          annualProfit: 120,
+          founderPct: 50,
+          partnerPct: 30,
+          reservePct: 20
+        },
+        journey: {
+          currentStep: 1,
+          completedSteps: new Set(),
+          elapsedSec: 0,
+          activePoints: new Set(),
+          genaiScore: 0,
+          quizAnswered: new Set(),
+          quizCorrect: new Set()
+        },
+        currentCase: null,
+        quizIdx: 0,
+        byokKey: ''
+      };
+
+      // =========================================================================
+      // 2. AUDIO ENGINE (WEB AUDIO API GAMELAN + SPEECH SYNTHESIS)
+      // =========================================================================
+      let audioCtx = null;
+      function ensureAudioCtx() {
+        if (!state.audioFxEnabled) return null;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (e) { return null; }
+        return audioCtx;
+      }
+
+      const SLENDRO = [523.25, 587.33, 659.25, 783.99, 880.0];
+      function playGamelanTone(noteIdx, duration) {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const harmonic = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const freq = SLENDRO[noteIdx % SLENDRO.length];
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          harmonic.type = 'triangle';
+          harmonic.frequency.setValueAtTime(freq * 2.02, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.14, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + (duration || 0.65));
+          osc.connect(gain);
+          harmonic.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          harmonic.start(now);
+          osc.stop(now + (duration || 0.65));
+          harmonic.stop(now + (duration || 0.65));
+        } catch (e) {}
+      }
+
+      function playSuccessChord() {
+        playGamelanTone(0, 0.5);
+        setTimeout(() => playGamelanTone(2, 0.5), 110);
+        setTimeout(() => playGamelanTone(4, 0.7), 220);
+      }
+
+      function playStormSound() {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        try {
+          const bufferSize = ctx.sampleRate * 0.45;
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.25;
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 650;
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          noise.start();
+        } catch (e) {}
+      }
+
+      function speakText(text) {
+        try {
+          if (!('speechSynthesis' in window)) {
+            showToast('Browser tidak mendukung narasi suara otomatis.');
+            return;
+          }
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'id-ID';
+          utter.rate = 0.98;
+          utter.onend = () => {
+            state.voiceoverActive = false;
+            document.getElementById('btn-voiceover').classList.remove('active');
+            document.getElementById('btn-voiceover').textContent = 'Narasi Suara';
+          };
+          state.voiceoverActive = true;
+          document.getElementById('btn-voiceover').classList.add('active');
+          document.getElementById('btn-voiceover').textContent = 'Hentikan Narasi';
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          showToast('Narasi suara tidak tersedia di perangkat ini.');
+        }
+      }
+
+      function stopVoiceover() {
+        try {
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        } catch (e) {}
+        state.voiceoverActive = false;
+        const btn = document.getElementById('btn-voiceover');
+        btn.classList.remove('active');
+        btn.textContent = 'Narasi Suara';
+      }
+
+      // =========================================================================
+      // 3. ENTREPRENEURSHIP ACCOUNTING & CAP TABLE CALCULATIONS
+      // =========================================================================
+      function formatRp(val) {
+        const sign = val < 0 ? '-' : '';
+        const num = Math.round(Math.abs(val || 0));
+        return sign + 'Rp' + num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      }
+
+      function computeBusinessMetrics() {
+        const b = state.biz;
+        const effectiveUnits = state.stormActive ? Math.round(b.units * 0.7) : b.units;
+        const cm = b.price - b.vc; // Contribution Margin per unit
+        const bepUnits = cm > 0 ? Math.ceil(b.fc / cm) : 99999;
+        const monthlyProfit = (cm * effectiveUnits) - b.fc;
+        const mosPct = (effectiveUnits > 0 && cm > 0)
+          ? Math.round(((effectiveUnits - bepUnits) / effectiveUnits) * 100)
+          : -100;
+
+        // Proyeksi Akumulasi Laba Ditahan 3 Tahun (36 bulan)
+        const retainedMonthly = Math.max(0, monthlyProfit) * (b.reinvestPct / 100);
+        const retained3Yr = retainedMonthly * 36;
+
+        // Indeks Kelayakan Usaha (0-100)
+        let bepScore = 0;
+        if (cm > 0 && effectiveUnits >= bepUnits) {
+          bepScore = Math.min(40, 22 + Math.max(0, mosPct) * 0.35);
+        } else if (cm > 0) {
+          bepScore = Math.max(4, (effectiveUnits / Math.max(1, bepUnits)) * 20);
+        }
+        const riskScore = Math.min(30, (b.riskPct / 80) * 30);
+        const growthScore = Math.min(30, (b.reinvestPct / 30) * 30);
+
+        let total = Math.round(bepScore + riskScore + growthScore);
+        if (state.stormActive && b.riskPct < 60) {
+          total = Math.max(10, total - Math.round((60 - b.riskPct) * 0.35));
+        }
+        total = Math.max(0, Math.min(100, total));
+
+        let statusLabel = 'Layak & Kokoh';
+        let statusClass = '';
+        if (total < 55 || monthlyProfit < 0) { statusLabel = 'Rentan / Rugi'; statusClass = 'rentan'; }
+        else if (total < 75) { statusLabel = 'Waspada'; statusClass = 'waspada'; }
+
+        return {
+          total, statusLabel, statusClass, cm, bepUnits, effectiveUnits,
+          monthlyProfit, mosPct, retained3Yr,
+          foundationBad: cm <= 0 || effectiveUnits < bepUnits,
+          shieldStrength: b.riskPct / 100,
+          grainRatio: Math.min(1, b.reinvestPct / 45)
+        };
+      }
+
+      function computeEquity() {
+        const profit = Math.max(10, Number(state.equity.annualProfit) || 100);
+        const f = Math.max(0, Number(state.equity.founderPct) || 0);
+        const p = Math.max(0, Number(state.equity.partnerPct) || 0);
+        const r = Math.max(0, Number(state.equity.reservePct) || 0);
+        const sum = Math.max(1, f + p + r);
+        const segments = [
+          { label: 'Pendiri Utama', pct: f / sum, amount: profit * (f / sum), color: '#059669' },
+          { label: 'Rekan / Investor', pct: p / sum, amount: profit * (p / sum), color: '#d97706' },
+          { label: 'Cadangan Kas & CSR', pct: r / sum, amount: profit * (r / sum), color: '#2563eb' }
+        ].filter(s => s.pct > 0.001);
+        return { profit, segments };
+      }
+
+      // =========================================================================
+      // 4. HYBRID 3D ENGINE (THREE.JS WEBGL + OFFLINE-SAFE CANVAS 3D FALLBACK)
+      // =========================================================================
+      const sceneHost = document.getElementById('scene-host');
+      let useThree = (typeof window.THREE !== 'undefined');
+      let rotY = 0.55;
+      let rotX = 0.28;
+      let camDist = 11.5;
+      let isDragging = false;
+      let prevX = 0;
+      let prevY = 0;
+      let animClock = 0;
+      let explodeFactor = 0;
+
+      let renderer, scene, camera, leuitGroup;
+      let grpBase, grpWall, grpGrain, grpRoof, shieldMesh, rainPoints;
+      let umpakMats = [], grainMeshes = [], eqMeshes = [];
+      let fallbackCanvas = null, fbCtx = null;
+
+      function initEngine() {
+        sceneHost.innerHTML = '';
+        if (useThree) {
+          try {
+            initThreeScene();
+            document.getElementById('hud-mode-label').textContent = 'VR 360° • Three.js WebGL';
+            return;
+          } catch (e) { useThree = false; }
+        }
+        initFallback3DCanvas();
+        document.getElementById('hud-mode-label').textContent = 'VR 360° • 3D Canvas Engine';
+      }
+
+      function initThreeScene() {
+        const w = sceneHost.clientWidth || 720;
+        const h = sceneHost.clientHeight || 500;
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h);
+        sceneHost.appendChild(renderer.domElement);
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+        scene.add(new THREE.HemisphereLight(0xfef3c7, 0x064e3b, 0.95));
+        const dir = new THREE.DirectionalLight(0xffffff, 1.05);
+        dir.position.set(8, 14, 9);
+        scene.add(dir);
+
+        leuitGroup = new THREE.Group();
+        scene.add(leuitGroup);
+
+        const ground = new THREE.Mesh(
+          new THREE.CylinderGeometry(5.6, 5.9, 0.35, 32),
+          new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.9 })
+        );
+        ground.position.y = -2.35;
+        leuitGroup.add(ground);
+
+        grpBase = new THREE.Group();
+        umpakMats = [];
+        [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]].forEach(([x, z]) => {
+          const mat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
+          umpakMats.push(mat);
+          const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.46, 0.55, 8), mat);
+          stone.position.set(x, -1.9, z);
+          grpBase.add(stone);
+          const pillar = new THREE.Mesh(
+            new THREE.BoxGeometry(0.26, 1.25, 0.26),
+            new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 })
+          );
+          pillar.position.set(x, -1.0, z);
+          grpBase.add(pillar);
+        });
+        const deck = new THREE.Mesh(
+          new THREE.BoxGeometry(4.0, 0.22, 4.0),
+          new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.75 })
+        );
+        deck.position.y = -0.35;
+        grpBase.add(deck);
+        leuitGroup.add(grpBase);
+
+        grpWall = new THREE.Group();
+        const wall = new THREE.Mesh(
+          new THREE.BoxGeometry(3.5, 2.0, 3.5),
+          new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.8, transparent: true, opacity: 0.86 })
+        );
+        wall.position.y = 0.75;
+        grpWall.add(wall);
+        shieldMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(3.4, 24, 18),
+          new THREE.MeshStandardMaterial({ color: 0x34d399, transparent: true, opacity: 0.22, roughness: 0.2 })
+        );
+        shieldMesh.position.y = 0.9;
+        grpWall.add(shieldMesh);
+        leuitGroup.add(grpWall);
+
+        grpGrain = new THREE.Group();
+        grainMeshes = [];
+        for (let i = 0; i < 6; i++) {
+          const gMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.42, 0.48, 0.75, 12),
+            new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.45, roughness: 0.35 })
+          );
+          gMesh.position.set(((i % 3) - 1) * 0.95, 0.35, (Math.floor(i / 3) - 0.5) * 1.1);
+          grpGrain.add(gMesh);
+          grainMeshes.push(gMesh);
+        }
+        leuitGroup.add(grpGrain);
+
+        grpRoof = new THREE.Group();
+        const roof = new THREE.Mesh(
+          new THREE.ConeGeometry(3.25, 2.2, 4),
+          new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.9 })
+        );
+        roof.rotation.y = Math.PI / 4;
+        roof.position.y = 2.85;
+        grpRoof.add(roof);
+
+        eqMeshes = [];
+        const colors = [0x059669, 0xd97706, 0x2563eb];
+        for (let i = 0; i < 3; i++) {
+          const bm = new THREE.Mesh(
+            new THREE.BoxGeometry(0.62, 0.4, 0.62),
+            new THREE.MeshStandardMaterial({ color: colors[i], roughness: 0.4 })
+          );
+          bm.position.set((i - 1) * 0.85, 4.15, 0);
+          grpRoof.add(bm);
+          eqMeshes.push(bm);
+        }
+        leuitGroup.add(grpRoof);
+
+        const pCount = 240;
+        const pos = new Float32Array(pCount * 3);
+        for (let i = 0; i < pCount; i++) {
+          pos[i * 3] = (Math.random() - 0.5) * 12;
+          pos[i * 3 + 1] = Math.random() * 8 - 1;
+          pos[i * 3 + 2] = (Math.random() - 0.5) * 12;
+        }
+        const rainGeo = new THREE.BufferGeometry();
+        rainGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        rainPoints = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0x93c5fd, size: 0.14, transparent: true, opacity: 0.85 }));
+        rainPoints.visible = false;
+        scene.add(rainPoints);
+      }
+
+      function initFallback3DCanvas() {
+        fallbackCanvas = document.createElement('canvas');
+        fallbackCanvas.style.width = '100%';
+        fallbackCanvas.style.height = '100%';
+        sceneHost.appendChild(fallbackCanvas);
+        fbCtx = fallbackCanvas.getContext('2d');
+        resizeStage();
+      }
+
+      function resizeStage() {
+        const w = sceneHost.clientWidth || 720;
+        const h = sceneHost.clientHeight || 500;
+        if (useThree && renderer && camera) {
+          renderer.setSize(w, h);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+        } else if (fallbackCanvas) {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          fallbackCanvas.width = w * dpr;
+          fallbackCanvas.height = h * dpr;
+          if (fbCtx) fbCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
+
+      function project3D(x, y, z, cx, cy, scale) {
+        const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+        const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+        const x1 = x * cosY - z * sinY;
+        const z1 = x * sinY + z * cosY;
+        const y2 = y * cosX - z1 * sinX;
+        const z2 = y * sinX + z1 * cosX;
+        const persp = scale / (camDist + z2 * 0.45);
+        return { x: cx + x1 * persp, y: cy - y2 * persp, z: z2 };
+      }
+
+      function drawPoly3D(ctx, pts, fill, stroke, cx, cy, scale) {
+        const p2 = pts.map(p => project3D(p[0], p[1], p[2], cx, cy, scale));
+        ctx.beginPath();
+        ctx.moveTo(p2[0].x, p2[0].y);
+        for (let i = 1; i < p2.length; i++) ctx.lineTo(p2[i].x, p2[i].y);
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.2; ctx.stroke(); }
+      }
+
+      function drawBox3D(ctx, x, y, z, w, h, d, topCol, sideCol1, sideCol2, cx, cy, scale) {
+        const hw = w / 2, hh = h / 2, hd = d / 2;
+        const faces = [
+          { pts: [[x-hw,y+hh,z-hd],[x+hw,y+hh,z-hd],[x+hw,y+hh,z+hd],[x-hw,y+hh,z+hd]], col: topCol },
+          { pts: [[x-hw,y-hh,z+hd],[x+hw,y-hh,z+hd],[x+hw,y+hh,z+hd],[x-hw,y+hh,z+hd]], col: sideCol1 },
+          { pts: [[x+hw,y-hh,z-hd],[x+hw,y-hh,z+hd],[x+hw,y+hh,z+hd],[x+hw,y+hh,z-hd]], col: sideCol2 },
+          { pts: [[x-hw,y-hh,z-hd],[x-hw,y-hh,z+hd],[x-hw,y+hh,z+hd],[x-hw,y+hh,z-hd]], col: sideCol2 },
+          { pts: [[x-hw,y-hh,z-hd],[x+hw,y-hh,z-hd],[x+hw,y+hh,z-hd],[x-hw,y+hh,z-hd]], col: sideCol1 }
+        ];
+        faces.forEach(f => {
+          f.depth = f.pts.reduce((s, p) => s + project3D(p[0], p[1], p[2], cx, cy, scale).z, 0) / 4;
+        });
+        faces.sort((a, b) => b.depth - a.depth);
+        faces.forEach(f => drawPoly3D(ctx, f.pts, f.col, 'rgba(0,0,0,0.22)', cx, cy, scale));
+      }
+
+      function renderFallbackViewport(ctx, ox, oy, vw, vh, eyeShift) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(ox, oy, vw, vh);
+        ctx.clip();
+
+        const metrics = computeBusinessMetrics();
+        const eq = computeEquity();
+
+        if (state.mode === 'ar') {
+          const videoEl = document.getElementById('ar-camera-feed');
+          if (videoEl.style.display !== 'block') {
+            const g = ctx.createLinearGradient(ox, oy, ox, oy + vh);
+            g.addColorStop(0, '#1f2937');
+            g.addColorStop(0.55, '#374151');
+            g.addColorStop(1, '#111827');
+            ctx.fillStyle = g;
+            ctx.fillRect(ox, oy, vw, vh);
+            ctx.strokeStyle = 'rgba(52, 211, 153, 0.28)';
+            ctx.lineWidth = 1;
+            for (let gx = -5; gx <= 5; gx++) {
+              const p1 = project3D(gx * 1.1, -2.2, -5, ox + vw/2 + state.arOffsetX, oy + vh*0.56 + state.arOffsetY, vw * 0.56);
+              const p2 = project3D(gx * 1.1, -2.2, 5, ox + vw/2 + state.arOffsetX, oy + vh*0.56 + state.arOffsetY, vw * 0.56);
+              ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+            }
+            for (let gz = -5; gz <= 5; gz++) {
+              const p1 = project3D(-5.5, -2.2, gz * 1.1, ox + vw/2 + state.arOffsetX, oy + vh*0.56 + state.arOffsetY, vw * 0.56);
+              const p2 = project3D(5.5, -2.2, gz * 1.1, ox + vw/2 + state.arOffsetX, oy + vh*0.56 + state.arOffsetY, vw * 0.56);
+              ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+            }
+          }
+        } else {
+          const grad = ctx.createRadialGradient(ox + vw*0.5, oy + vh*0.32, 20, ox + vw*0.5, oy + vh*0.5, vw*0.75);
+          grad.addColorStop(0, state.stormActive ? '#1e293b' : '#134e4a');
+          grad.addColorStop(1, '#021c16');
+          ctx.fillStyle = grad;
+          ctx.fillRect(ox, oy, vw, vh);
+        }
+
+        const cx = ox + vw / 2 + eyeShift + (state.mode === 'ar' ? state.arOffsetX : 0);
+        const cy = oy + vh * 0.56 + (state.mode === 'ar' ? state.arOffsetY : 0);
+        const scale = Math.min(vw, vh) * 0.92;
+        const shakeX = metrics.foundationBad ? Math.sin(animClock * 24) * 0.08 : 0;
+
+        drawBox3D(ctx, 0, -2.25, 0, 5.4, 0.25, 5.4, '#15803d', '#166534', '#14532d', cx, cy, scale);
+
+        const y1 = -explodeFactor * 0.85;
+        const umpakCol = metrics.foundationBad ? '#ef4444' : (state.activePillar === 1 ? '#fbbf24' : '#94a3b8');
+        [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]].forEach(([sx, sz]) => {
+          drawBox3D(ctx, sx + shakeX, -1.85 + y1, sz, 0.55, 0.45, 0.55, umpakCol, '#475569', '#334155', cx, cy, scale);
+          drawBox3D(ctx, sx + shakeX, -1.05 + y1, sz, 0.26, 1.15, 0.26, '#92400e', '#78350f', '#451a03', cx, cy, scale);
+        });
+        drawBox3D(ctx, shakeX, -0.38 + y1, 0, 3.8, 0.22, 3.8, '#b45309', '#92400e', '#78350f', cx, cy, scale);
+
+        const y3 = explodeFactor * 0.55;
+        const grainH = 0.15 + metrics.grainRatio * 1.2;
+        for (let i = 0; i < 4; i++) {
+          drawBox3D(ctx, (i % 2 === 0 ? -0.7 : 0.7), 0.1 + grainH/2 + y3, (i < 2 ? -0.65 : 0.65), 0.75, grainH, 0.75, '#fde047', '#f59e0b', '#d97706', cx, cy, scale);
+        }
+
+        const y2 = explodeFactor * 0.1;
+        const wallAlpha = state.exploded ? 0.52 : 0.76;
+        drawBox3D(ctx, 0, 0.72 + y2, 0, 3.3, 1.85, 3.3, `rgba(245, 158, 11, ${wallAlpha})`, `rgba(217, 119, 6, ${wallAlpha})`, `rgba(180, 83, 9, ${wallAlpha})`, cx, cy, scale);
+
+        const y4 = explodeFactor * 1.55;
+        const apex = [0, 3.65 + y4, 0];
+        const rBase = [[-2.2, 1.7 + y4, -2.2], [2.2, 1.7 + y4, -2.2], [2.2, 1.7 + y4, 2.2], [-2.2, 1.7 + y4, 2.2]];
+        [[rBase[0], rBase[1], apex, '#292524'], [rBase[1], rBase[2], apex, '#44403c'], [rBase[2], rBase[3], apex, '#1c1917'], [rBase[3], rBase[0], apex, '#57534e']].forEach(rf => {
+          drawPoly3D(ctx, [rf[0], rf[1], rf[2]], rf[3], '#a8a29e', cx, cy, scale);
+        });
+
+        eq.segments.forEach((seg, idx) => {
+          const bx = (idx - (eq.segments.length - 1) / 2) * 0.95;
+          const bh = 0.25 + seg.pct * 1.1;
+          drawBox3D(ctx, bx, 3.95 + bh/2 + y4, 0, 0.6, bh, 0.6, seg.color, seg.color, '#1e293b', cx, cy, scale);
+        });
+
+        if (metrics.shieldStrength > 0.05) {
+          const centerP = project3D(0, 0.9, 0, cx, cy, scale);
+          const rad = Math.min(vw, vh) * 0.34;
+          ctx.beginPath();
+          ctx.arc(centerP.x, centerP.y, rad, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(52, 211, 153, ${metrics.shieldStrength * 0.18})`;
+          ctx.fill();
+          ctx.strokeStyle = `rgba(110, 231, 183, ${0.25 + metrics.shieldStrength * 0.65})`;
+          ctx.lineWidth = state.stormActive ? 3 : 1.8;
+          ctx.stroke();
+        }
+
+        if (state.stormActive) {
+          ctx.strokeStyle = 'rgba(147, 197, 253, 0.72)';
+          ctx.lineWidth = 1.5;
+          for (let i = 0; i < 45; i++) {
+            const rx = ox + ((i * 53 + animClock * 180) % vw);
+            const ry = oy + ((i * 37 + animClock * 360) % vh);
+            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 8, ry + 18); ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function animateLoop() {
+        requestAnimationFrame(animateLoop);
+        animClock += 0.016;
+        if (state.autoRotate && !isDragging) rotY += 0.0055;
+        explodeFactor += ((state.exploded ? 1 : 0) - explodeFactor) * 0.1;
+
+        const metrics = computeBusinessMetrics();
+        const eq = computeEquity();
+
+        if (useThree && renderer && scene && camera) {
+          const w = sceneHost.clientWidth || 720;
+          const h = sceneHost.clientHeight || 500;
+          leuitGroup.rotation.y = rotY;
+          leuitGroup.position.x = state.mode === 'ar' ? state.arOffsetX * 0.015 : 0;
+          leuitGroup.position.y = state.mode === 'ar' ? -state.arOffsetY * 0.015 : 0;
+
+          const shake = metrics.foundationBad ? Math.sin(animClock * 26) * 0.08 : 0;
+          grpBase.position.set(shake, -explodeFactor * 0.9, 0);
+          grpWall.position.set(0, explodeFactor * 0.1, 0);
+          grpGrain.position.set(0, explodeFactor * 0.65, 0);
+          grpRoof.position.set(0, explodeFactor * 1.55, 0);
+
+          umpakMats.forEach(m => m.color.setHex(metrics.foundationBad ? 0xef4444 : (state.activePillar === 1 ? 0xfbbf24 : 0x64748b)));
+          shieldMesh.material.opacity = metrics.shieldStrength * (state.stormActive ? 0.36 : 0.22);
+          shieldMesh.visible = metrics.shieldStrength > 0.05;
+
+          const scaleY = 0.2 + metrics.grainRatio * 1.65;
+          grainMeshes.forEach(gm => { gm.scale.y = scaleY; gm.position.y = 0.1 + scaleY * 0.36; });
+          eqMeshes.forEach((fm, idx) => {
+            const seg = eq.segments[idx];
+            if (seg) { fm.visible = true; fm.scale.y = 0.4 + seg.pct * 2.6; }
+            else { fm.visible = false; }
+          });
+
+          if (rainPoints) {
+            rainPoints.visible = state.stormActive;
+            if (state.stormActive) {
+              const arr = rainPoints.geometry.attributes.position.array;
+              for (let i = 1; i < arr.length; i += 3) {
+                arr[i] -= 0.18;
+                if (arr[i] < -2.4) arr[i] = 6.5;
+              }
+              rainPoints.geometry.attributes.position.needsUpdate = true;
+            }
+          }
+
+          const camY = 2.6 + rotX * 4.5;
+          const camZ = Math.max(6.5, Math.min(18, camDist));
+          if (state.mode === 'stereo') {
+            renderer.setScissorTest(true);
+            const halfW = Math.floor(w / 2);
+            camera.aspect = halfW / h;
+            camera.updateProjectionMatrix();
+            camera.position.set(-0.32, camY, camZ); camera.lookAt(0, 0.9, 0);
+            renderer.setViewport(0, 0, halfW, h); renderer.setScissor(0, 0, halfW, h); renderer.render(scene, camera);
+            camera.position.set(0.32, camY, camZ); camera.lookAt(0, 0.9, 0);
+            renderer.setViewport(halfW, 0, w - halfW, h); renderer.setScissor(halfW, 0, w - halfW, h); renderer.render(scene, camera);
+            renderer.setScissorTest(false);
+          } else {
+            camera.aspect = w / h; camera.updateProjectionMatrix();
+            camera.position.set(0, camY, camZ); camera.lookAt(0, 0.9, 0);
+            renderer.setViewport(0, 0, w, h); renderer.render(scene, camera);
+          }
+        } else if (fbCtx && fallbackCanvas) {
+          const w = sceneHost.clientWidth || 720;
+          const h = sceneHost.clientHeight || 500;
+          fbCtx.clearRect(0, 0, w, h);
+          if (state.mode === 'stereo') {
+            renderFallbackViewport(fbCtx, 0, 0, w / 2, h, -8);
+            renderFallbackViewport(fbCtx, w / 2, 0, w / 2, h, 8);
+          } else {
+            renderFallbackViewport(fbCtx, 0, 0, w, h, 0);
+          }
+        }
+      }
+
+      // =========================================================================
+      // 5. UI RENDERERS & INTERACTION TRACKING
+      // =========================================================================
+      function registerInteraction(pointId) {
+        state.journey.activePoints.add(pointId);
+        document.getElementById('hud-interactions').textContent = `Interaksi Aktif: ${state.journey.activePoints.size} / 8`;
+        document.getElementById('cert-interactions').textContent = `${state.journey.activePoints.size} / 8 Titik`;
+        if (state.journey.activePoints.size >= 3) markStepDone(2);
+      }
+
+      function markStepDone(stepNum) {
+        state.journey.completedSteps.add(stepNum);
+        const el = document.getElementById(`step-btn-${stepNum}`);
+        if (el) el.classList.add('done');
+        updateCertMetrics();
+      }
+
+      function selectJourneyStep(stepNum) {
+        state.journey.currentStep = stepNum;
+        for (let i = 1; i <= 4; i++) document.getElementById(`step-btn-${i}`).classList.toggle('current', i === stepNum);
+        if (stepNum === 1) { switchTab('wisdom'); markStepDone(1); showToast('Tahap 1: Eksplorasi kearifan Leuit & putar model VR 3D 360°.'); }
+        else if (stepNum === 2) { switchTab('pillars'); showToast('Tahap 2: Manipulasi BEP, Struktur Biaya, AR & Uji Badai Pasar.'); }
+        else if (stepNum === 3) { switchTab('genai'); showToast('Tahap 3: Bangkitkan studi kasus UMKM GenAI lalu perbaiki struktur 3D.'); }
+        else if (stepNum === 4) { switchTab('quiz'); showToast('Tahap 4: Selesaikan kuis visual otomatis GenAI untuk melengkapi capaian.'); }
+        playGamelanTone(stepNum - 1, 0.45);
+      }
+
+      function switchTab(tabName) {
+        ['pillars', 'genai', 'quiz', 'wisdom'].forEach(t => {
+          document.getElementById(`tab-btn-${t}`).classList.toggle('active', t === tabName);
+          document.getElementById(`pane-${t}`).classList.toggle('active', t === tabName);
+        });
+      }
+
+      function updateAllMetricsUI() {
+        const b = state.biz;
+        const m = computeBusinessMetrics();
+
+        document.getElementById('val-price').textContent = formatRp(b.price);
+        document.getElementById('val-vc').textContent = formatRp(b.vc);
+        document.getElementById('val-fc').textContent = formatRp(b.fc);
+        document.getElementById('val-units').textContent = `${b.units} Unit`;
+        document.getElementById('val-risk').textContent = `${b.riskPct}%`;
+        document.getElementById('val-reinvest').textContent = `${b.reinvestPct}%`;
+
+        document.getElementById('inp-price').value = b.price;
+        document.getElementById('inp-vc').value = b.vc;
+        document.getElementById('inp-fc').value = b.fc;
+        document.getElementById('inp-units').value = b.units;
+        document.getElementById('inp-risk').value = b.riskPct;
+        document.getElementById('inp-reinvest').value = b.reinvestPct;
+
+        document.getElementById('hud-score').textContent = m.total;
+        const stEl = document.getElementById('hud-status');
+        stEl.textContent = m.statusLabel;
+        stEl.className = 'hud-status' + (m.statusClass ? ' ' + m.statusClass : '');
+
+        const labaJt = (m.monthlyProfit / 1e6).toFixed(1).replace('.', ',');
+        const bepLabel = m.cm > 0 ? `${m.bepUnits} unit` : 'Margin ≤ 0';
+        document.getElementById('hud-subinfo').textContent = `BEP: ${bepLabel} • Laba: Rp${labaJt} Jt/bln`;
+
+        const mosStr = m.cm > 0 ? `${m.mosPct}%` : 'Rugi';
+        document.getElementById('out-bep').textContent = `${bepLabel} (MoS ${mosStr})`;
+        const retJt = (m.retained3Yr / 1e6).toFixed(1).replace('.', ',');
+        document.getElementById('out-profit').textContent = `Rp${labaJt} Jt • 3Th: Rp${retJt} Jt`;
+
+        renderEquityUI();
+      }
+
+      function renderEquityUI() {
+        const res = computeEquity();
+        document.getElementById('equity-bar').innerHTML = res.segments.map(s =>
+          `<div style="width:${(s.pct * 100).toFixed(1)}%;background:${s.color};" title="${s.label}"></div>`
+        ).join('');
+        document.getElementById('equity-summary').innerHTML = res.segments.map(s =>
+          `<span style="display:inline-block;margin-right:10px;"><strong style="color:${s.color};">■</strong> ${s.label}: <strong>Rp${s.amount.toFixed(1)} Jt</strong> (${(s.pct * 100).toFixed(1)}%)</span>`
+        ).join('');
+      }
+
+      function selectPillar(num) {
+        state.activePillar = num;
+        for (let i = 1; i <= 4; i++) document.getElementById(`hotspot-${i}`).classList.toggle('selected', i === num);
+        const info = PILLAR_INFO[num];
+        document.getElementById('pillar-info-title').textContent = info.title;
+        document.getElementById('pillar-info-desc').textContent = info.desc;
+        registerInteraction(`pillar-${num}`);
+        playGamelanTone(num - 1, 0.55);
+      }
+
+      // =========================================================================
+      // 6. AR / VR MODE CONTROLLERS
+      // =========================================================================
+      let cameraStream = null;
+      function stopArCamera() {
+        if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+        const videoEl = document.getElementById('ar-camera-feed');
+        videoEl.srcObject = null;
+        videoEl.style.display = 'none';
+      }
+
+      async function setImmersiveMode(newMode) {
+        state.mode = newMode;
+        document.getElementById('btn-mode-vr').classList.toggle('active', newMode === 'vr');
+        document.getElementById('btn-mode-stereo').classList.toggle('active', newMode === 'stereo');
+        document.getElementById('btn-mode-ar').classList.toggle('active', newMode === 'ar');
+        document.getElementById('stereo-overlay').classList.toggle('visible', newMode === 'stereo');
+        document.getElementById('ar-banner').classList.toggle('visible', newMode === 'ar');
+
+        if (newMode !== 'ar') {
+          stopArCamera();
+          state.arOffsetX = 0; state.arOffsetY = 0;
+          document.getElementById('hud-mode-label').textContent =
+            newMode === 'stereo' ? 'VR Cardboard Split-Screen' : (useThree ? 'VR 360° • Three.js WebGL' : 'VR 360° • 3D Canvas Engine');
+          showToast(newMode === 'stereo' ? 'Mode VR Stereoskopik (Cardboard) aktif.' : 'Mode VR 360° aktif.');
+        } else {
+          registerInteraction('mode-ar');
+          document.getElementById('hud-mode-label').textContent = 'Web AR • Permukaan Interaktif';
+          const statusEl = document.getElementById('ar-status-text');
+          try {
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+              cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+              const videoEl = document.getElementById('ar-camera-feed');
+              videoEl.srcObject = cameraStream;
+              videoEl.style.display = 'block';
+              statusEl.textContent = 'AR Kamera Live Aktif • Ketuk Anchor untuk menempatkan Leuit';
+              showToast('Kamera AR aktif! Model Leuit Usaha 3D melayang di ruang nyata.');
+            } else { throw new Error('no-camera'); }
+          } catch (e) {
+            statusEl.textContent = 'Simulasi AR Meja Aktif (Kamera tidak tersedia) • Klik Anchor';
+            showToast('Mode Simulasi AR Permukaan Meja aktif secara otomatis.');
+          }
+        }
+        playGamelanTone(3, 0.45);
+      }
+
+      // =========================================================================
+      // 7. GENAI CASE GENERATOR & SYNTHESIS EVALUATOR
+      // =========================================================================
+      function generateGenAICase() {
+        const personaKey = document.getElementById('genai-persona').value;
+        const bloom = document.getElementById('genai-bloom').value;
+        const tpl = GENAI_CASES[personaKey];
+        state.currentCase = { personaKey, name: tpl.name, bloom, prompt: tpl.prompts[bloom] };
+        state.biz = { ...tpl.preset };
+        updateAllMetricsUI();
+        registerInteraction('genai-case');
+
+        document.getElementById('genai-case-box').innerHTML = `
+          <div style="font-size:11px;font-weight:800;color:var(--emerald-800);margin-bottom:4px;">
+            KASUS GENAI AKTIF • ${tpl.name} (${bloom})
+          </div>
+          <p style="margin:0 0 6px;">${tpl.prompts[bloom]}</p>
+          <div style="font-size:11.5px;color:#b45309;font-weight:700;">
+            Model 3D Leuit Usaha telah diubah ke kondisi krisis kasus ini. Perbaiki parameter biaya &amp; risiko di Tab "BEP &amp; Ekuitas" hingga Indeks Kelayakan ≥ 80, lalu tulis sintesis Anda.
+          </div>
+        `;
+        document.getElementById('genai-feedback-box').style.display = 'none';
+        showToast(`GenAI membangkitkan kasus ${bloom} untuk ${tpl.name}.`);
+        playGamelanTone(1, 0.6);
+      }
+
+      async function evaluateGenAISolution() {
+        const m = computeBusinessMetrics();
+        const b = state.biz;
+        const text = (document.getElementById('genai-answer').value || '').trim();
+        const fbBox = document.getElementById('genai-feedback-box');
+
+        let score = 0;
+        const notes = [];
+        if (m.total >= 80 && m.monthlyProfit > 0) {
+          score += 45;
+          notes.push(`Struktur 3D Leuit Usaha berhasil dipulihkan menjadi LAYAK & KOKOH (Indeks ${m.total}/100, BEP ${m.bepUnits} unit, MoS ${m.mosPct}%).`);
+        } else if (m.total >= 65 && m.monthlyProfit >= 0) {
+          score += 28;
+          notes.push(`Struktur usaha membaik (Indeks ${m.total}/100), namun target ideal kelayakan bisnis adalah ≥ 80.`);
+        } else {
+          score += 12;
+          notes.push(`Usaha masih rentan/rugi (Indeks ${m.total}/100). Pastikan penjualan > BEP, margin kontribusi sehat, dan perisai risiko ≥ 70%.`);
+        }
+
+        const kwChecks = [
+          { re: /bep|impas|margin/i, pts: 12, label: 'analisis BEP & margin kontribusi' },
+          { re: /hpp|variabel|tetap|biaya/i, pts: 11, label: 'efisiensi struktur biaya (FC/VC)' },
+          { re: /risiko|kemitraan|pemasok|badai/i, pts: 11, label: 'mitigasi risiko & kemitraan' },
+          { re: /laba ditahan|reinvestasi|ekspansi|roi/i, pts: 11, label: 'laba ditahan & pertumbuhan modal' },
+          { re: /kas|entitas|ekuitas|bagi hasil/i, pts: 10, label: 'pemisahan kas / tata kelola ekuitas' }
+        ];
+        const matched = [];
+        kwChecks.forEach(k => { if (k.re.test(text)) { score += k.pts; matched.push(k.label); } });
+        if (text.length < 25) {
+          notes.push('Tuliskan argumen analisis minimal 1-2 kalimat yang mengaitkan BEP, efisiensi biaya, dan strategi usaha.');
+        } else {
+          notes.push('Konsep akuntansi kewirausahaan yang terdeteksi: ' + (matched.length ? matched.join(', ') : 'perlu diperkuat dengan indikator BEP, HPP, atau laba ditahan') + '.');
+        }
+
+        score = Math.min(100, score);
+        state.journey.genaiScore = Math.max(state.journey.genaiScore, score);
+        markStepDone(3);
+
+        let llmExtra = '';
+        if (state.byokKey) {
+          try {
+            const resp = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.byokKey)}`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: `Berikan umpan balik singkat 2 kalimat dalam Bahasa Indonesia sebagai dosen Kewirausahaan Prodi D4 Akuntansi untuk mahasiswa dengan Indeks Kelayakan ${m.total}/100, BEP ${m.bepUnits} unit, Penjualan ${b.units} unit, Ketahanan Risiko ${b.riskPct}%, Laba Ditahan ${b.reinvestPct}%, dan argumen: "${text}".` }] }]
+                })
+              }
+            );
+            if (resp.ok) {
+              const data = await resp.json();
+              const out = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (out) llmExtra = `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #d97706;"><strong>Umpan Balik Gemini Live:</strong> ${out}</div>`;
+            }
+          } catch (e) {
+            llmExtra = `<div style="margin-top:6px;font-size:11px;color:var(--muted);">Catatan: Gemini API tidak terjangkau, menggunakan Mesin Evaluasi GenAI Lokal.</div>`;
+          }
+        }
+
+        fbBox.style.display = 'block';
+        fbBox.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="color:var(--emerald-900);">Hasil Evaluasi GenAI</strong>
+            <span style="background:var(--emerald-900);color:#fff;padding:2px 9px;border-radius:999px;font-weight:800;font-size:12px;">Skor: ${score}/100</span>
+          </div>
+          <ul style="margin:0;padding-left:18px;">${notes.map(n => `<li>${n}</li>`).join('')}</ul>
+          ${llmExtra}
+        `;
+        updateCertMetrics();
+        playSuccessChord();
+      }
+
+      // =========================================================================
+      // 8. VISUAL QUIZ ENGINE (GENAI AUTO-VARIATION)
+      // =========================================================================
+      function renderVisualQuiz(idx, applyTo3D) {
+        state.quizIdx = idx % VISUAL_QUIZ_BANK.length;
+        const item = VISUAL_QUIZ_BANK[state.quizIdx];
+
+        if (applyTo3D) {
+          state.biz = { ...item.preset };
+          state.stormActive = item.storm;
+          state.exploded = item.explode;
+          document.getElementById('btn-storm').classList.toggle('warn-active', state.stormActive);
+          document.getElementById('btn-explode').classList.toggle('active', state.exploded);
+          updateAllMetricsUI();
+        }
+
+        document.getElementById('quiz-counter').textContent = `Soal ${state.quizIdx + 1} dari ${VISUAL_QUIZ_BANK.length} • Diagnosis Visual 3D`;
+        document.getElementById('quiz-question').textContent = item.q;
+        const optHost = document.getElementById('quiz-options');
+        const expHost = document.getElementById('quiz-explain');
+        expHost.style.display = 'none';
+        optHost.innerHTML = '';
+
+        item.options.forEach((optText, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'quiz-opt';
+          btn.textContent = `${String.fromCharCode(65 + i)}. ${optText}`;
+          btn.addEventListener('click', () => {
+            state.journey.quizAnswered.add(state.quizIdx);
+            optHost.querySelectorAll('button').forEach((b, bi) => {
+              b.classList.remove('correct', 'wrong');
+              if (bi === item.correct) b.classList.add('correct');
+              else if (bi === i) b.classList.add('wrong');
+            });
+            if (i === item.correct) { state.journey.quizCorrect.add(state.quizIdx); playSuccessChord(); }
+            else { playGamelanTone(0, 0.35); }
+            expHost.textContent = item.explain;
+            expHost.style.display = 'block';
+            document.getElementById('quiz-score-label').textContent = `Skor Kuis Visual: ${state.journey.quizCorrect.size} / ${VISUAL_QUIZ_BANK.length}`;
+            if (state.journey.quizAnswered.size >= 2) markStepDone(4);
+            updateCertMetrics();
+          });
+          optHost.appendChild(btn);
+        });
+      }
+
+      function updateCertMetrics() {
+        const quizPct = (state.journey.quizCorrect.size / VISUAL_QUIZ_BANK.length) * 100;
+        const combined = Math.round((state.journey.genaiScore * 0.5) + (quizPct * 0.5));
+        document.getElementById('cert-scores').textContent = `${combined}%`;
+      }
+
+      // =========================================================================
+      // 9. TOAST & MODAL HELPERS
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const box = document.getElementById('toast-box');
+        box.textContent = msg;
+        box.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => box.classList.remove('show'), 3200);
+      }
+
+      function openCertModal() {
+        const mins = Math.floor(state.journey.elapsedSec / 60);
+        const secs = state.journey.elapsedSec % 60;
+        const m = computeBusinessMetrics();
+        document.getElementById('cert-body').innerHTML = `
+          <div><strong>Mata Kuliah:</strong> Kewirausahaan (JAK104) — Prodi D4 Akuntansi, PNJ</div>
+          <div><strong>Durasi Eksplorasi:</strong> ${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')} (Target 15–20 menit)</div>
+          <div><strong>Titik Interaksi Aktif Terselesaikan:</strong> ${state.journey.activePoints.size} dari 8 titik</div>
+          <div><strong>Tahap Belajar Selesai:</strong> ${state.journey.completedSteps.size} dari 4 tahap</div>
+          <div><strong>Indeks Kelayakan Leuit Usaha 3D:</strong> ${m.total}/100 (${m.statusLabel}) • BEP: ${m.bepUnits} unit</div>
+          <div><strong>Skor Evaluasi GenAI:</strong> ${state.journey.genaiScore}/100 • <strong>Kuis Visual:</strong> ${state.journey.quizCorrect.size}/${VISUAL_QUIZ_BANK.length}</div>
+        `;
+        document.getElementById('cert-modal').classList.add('open');
+        playSuccessChord();
+      }
+
+      // =========================================================================
+      // 10. EVENT BINDINGS & INIT
+      // =========================================================================
+      document.addEventListener('DOMContentLoaded', () => {
+        initEngine();
+        const threeScript = document.getElementById('three-cdn-script');
+        if (threeScript) {
+          threeScript.addEventListener('load', () => {
+            if (!useThree && typeof window.THREE !== 'undefined') { useThree = true; initEngine(); }
+          });
+        }
+        updateAllMetricsUI();
+        renderVisualQuiz(0, false);
+        animateLoop();
+
+        try {
+          const saved = localStorage.getItem('leuit_usaha_byok_key');
+          if (saved) {
+            state.byokKey = saved;
+            document.getElementById('byok-key').value = saved;
+            document.getElementById('byok-status').textContent = 'Mode aktif: Gemini API BYOK tersimpan + Fallback Lokal';
+          }
+        } catch (e) {}
+
+        setInterval(() => {
+          state.journey.elapsedSec += 1;
+          const mm = String(Math.floor(state.journey.elapsedSec / 60)).padStart(2, '0');
+          const ss = String(state.journey.elapsedSec % 60).padStart(2, '0');
+          document.getElementById('timer-display').textContent = `${mm}:${ss}`;
+        }, 1000);
+
+        sceneHost.addEventListener('pointerdown', (e) => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
+        window.addEventListener('pointermove', (e) => {
+          if (!isDragging) return;
+          rotY += (e.clientX - prevX) * 0.01;
+          rotX = Math.max(-0.25, Math.min(0.85, rotX + (e.clientY - prevY) * 0.006));
+          prevX = e.clientX; prevY = e.clientY;
+        });
+        window.addEventListener('pointerup', () => { isDragging = false; });
+        sceneHost.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          camDist = Math.max(7.0, Math.min(17.5, camDist + e.deltaY * 0.01));
+        }, { passive: false });
+        window.addEventListener('resize', resizeStage);
+
+        document.getElementById('btn-audio-fx').addEventListener('click', (e) => {
+          state.audioFxEnabled = !state.audioFxEnabled;
+          e.currentTarget.classList.toggle('active', state.audioFxEnabled);
+          e.currentTarget.textContent = state.audioFxEnabled ? 'Audio FX: ON' : 'Audio FX: OFF';
+          if (state.audioFxEnabled) playGamelanTone(2, 0.4);
+        });
+        document.getElementById('btn-voiceover').addEventListener('click', () => {
+          if (state.voiceoverActive) stopVoiceover();
+          else {
+            const p = PILLAR_INFO[state.activePillar];
+            speakText(`Selamat datang di Leuit Usaha tiga dimensi untuk mata kuliah Kewirausahaan D4 Akuntansi. ${p.title}. ${p.desc}`);
+          }
+        });
+        document.getElementById('btn-speak-pillar').addEventListener('click', () => {
+          const p = PILLAR_INFO[state.activePillar];
+          speakText(`${p.title}. ${p.desc}`);
+        });
+
+        for (let i = 1; i <= 4; i++) document.getElementById(`step-btn-${i}`).addEventListener('click', () => selectJourneyStep(i));
+        document.getElementById('btn-mode-vr').addEventListener('click', () => setImmersiveMode('vr'));
+        document.getElementById('btn-mode-stereo').addEventListener('click', () => setImmersiveMode('stereo'));
+        document.getElementById('btn-mode-ar').addEventListener('click', () => setImmersiveMode('ar'));
+        document.getElementById('btn-ar-place').addEventListener('click', () => {
+          state.arPlaced = !state.arPlaced;
+          state.arOffsetX = state.arPlaced ? 18 : 0;
+          state.arOffsetY = state.arPlaced ? 10 : 0;
+          registerInteraction('mode-ar');
+          showToast('Anchor AR Leuit Usaha 3D berhasil ditempatkan pada permukaan!');
+          playGamelanTone(4, 0.5);
+        });
+
+        document.getElementById('btn-explode').addEventListener('click', (e) => {
+          state.exploded = !state.exploded;
+          e.currentTarget.classList.toggle('active', state.exploded);
+          registerInteraction('explode-view');
+          showToast(state.exploded ? 'Exploded View aktif: 4 lapisan Leuit Usaha dipisahkan.' : 'Exploded View dinonaktifkan.');
+          playGamelanTone(3, 0.5);
+        });
+        document.getElementById('btn-storm').addEventListener('click', (e) => {
+          state.stormActive = !state.stormActive;
+          e.currentTarget.classList.toggle('warn-active', state.stormActive);
+          registerInteraction('storm-test');
+          updateAllMetricsUI();
+          if (state.stormActive) { playStormSound(); showToast('Uji Badai Pasar aktif (permintaan turun 30%)! Amati ketahanan perisai 3D.'); }
+          else { showToast('Simulasi Badai Pasar dihentikan.'); }
+        });
+        document.getElementById('btn-autorotate').addEventListener('click', (e) => {
+          state.autoRotate = !state.autoRotate;
+          e.currentTarget.classList.toggle('active', state.autoRotate);
+        });
+        document.getElementById('btn-reset-cam').addEventListener('click', () => {
+          rotY = 0.55; rotX = 0.28; camDist = 11.5; state.arOffsetX = 0; state.arOffsetY = 0;
+          showToast('Kamera 3D dikembalikan ke sudut pandang awal.');
+          playGamelanTone(0, 0.35);
+        });
+
+        for (let i = 1; i <= 4; i++) document.getElementById(`hotspot-${i}`).addEventListener('click', () => selectPillar(i));
+        ['pillars', 'genai', 'quiz', 'wisdom'].forEach(t => {
+          document.getElementById(`tab-btn-${t}`).addEventListener('click', () => { switchTab(t); playGamelanTone(1, 0.3); });
+        });
+
+        const bindSlider = (id, key, pillarNum) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            state.biz[key] = Number(e.target.value);
+            updateAllMetricsUI();
+            registerInteraction(`pillar-${pillarNum}`);
+          });
+        };
+        bindSlider('inp-price', 'price', 1);
+        bindSlider('inp-vc', 'vc', 1);
+        bindSlider('inp-fc', 'fc', 1);
+        bindSlider('inp-units', 'units', 1);
+        bindSlider('inp-risk', 'riskPct', 2);
+        bindSlider('inp-reinvest', 'reinvestPct', 3);
+
+        ['eq-profit', 'eq-founder', 'eq-partner', 'eq-reserve'].forEach(id => {
+          document.getElementById(id).addEventListener('input', () => {
+            state.equity.annualProfit = Number(document.getElementById('eq-profit').value) || 100;
+            state.equity.founderPct = Number(document.getElementById('eq-founder').value) || 0;
+            state.equity.partnerPct = Number(document.getElementById('eq-partner').value) || 0;
+            state.equity.reservePct = Number(document.getElementById('eq-reserve').value) || 0;
+            renderEquityUI();
+            registerInteraction('pillar-4');
+          });
+        });
+
+        document.getElementById('btn-gen-case').addEventListener('click', generateGenAICase);
+        document.getElementById('btn-eval-genai').addEventListener('click', evaluateGenAISolution);
+        document.getElementById('btn-save-key').addEventListener('click', () => {
+          const k = document.getElementById('byok-key').value.trim();
+          state.byokKey = k;
+          try {
+            if (k) localStorage.setItem('leuit_usaha_byok_key', k);
+            else localStorage.removeItem('leuit_usaha_byok_key');
+          } catch (e) {}
+          document.getElementById('byok-status').textContent = k
+            ? 'Mode aktif: Gemini API BYOK tersimpan + Fallback Lokal'
+            : 'Mode aktif: Mesin GenAI Adaptif Lokal (Siap Pakai)';
+          showToast(k ? 'Gemini API Key tersimpan secara lokal.' : 'API Key dihapus; kembali ke Mesin GenAI Lokal.');
+        });
+
+        document.getElementById('btn-gen-quiz').addEventListener('click', () => {
+          renderVisualQuiz((state.quizIdx + 1) % VISUAL_QUIZ_BANK.length, true);
+          registerInteraction('quiz-visual');
+          showToast('GenAI membangkitkan skenario visual 3D baru untuk soal kuis.');
+          playGamelanTone(2, 0.5);
+        });
+        document.getElementById('btn-next-quiz').addEventListener('click', () => {
+          renderVisualQuiz((state.quizIdx + 1) % VISUAL_QUIZ_BANK.length, true);
+          playGamelanTone(2, 0.4);
+        });
+
+        document.getElementById('btn-open-cert').addEventListener('click', openCertModal);
+        document.getElementById('btn-close-cert').addEventListener('click', () => document.getElementById('cert-modal').classList.remove('open'));
+        document.getElementById('btn-ok-cert').addEventListener('click', () => document.getElementById('cert-modal').classList.remove('open'));
+        document.getElementById('btn-copy-summary').addEventListener('click', () => {
+          const txt = document.getElementById('cert-body').innerText;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(() => showToast('Ringkasan belajar disalin ke clipboard.')).catch(() => fallbackCopy(txt));
+          } else { fallbackCopy(txt); }
+        });
+      });
+
+      function fallbackCopy(txt) {
+        const ta = document.createElement('textarea');
+        ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast('Ringkasan belajar disalin ke clipboard.'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+    })();
+  </script>
+</body>
+</html>
